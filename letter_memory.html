@@ -82,7 +82,7 @@
       </div>
     </div>
 
-    <div class="flex bg-white p-1 rounded-2xl border-4 border-zinc-950 shadow-[4px_4px_0px_#18181B]">
+    <div id="partTabs" class="flex bg-white p-1 rounded-2xl border-4 border-zinc-950 shadow-[4px_4px_0px_#18181B]">
       <button id="tabPart1" onclick="switchPage(1)" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black transition-all bg-[#FFC72C] text-zinc-950">
         Part 1: <span class="font-hebrew text-sm ml-0.5">א – כ/ך</span>
       </button>
@@ -236,6 +236,29 @@
       ]
     };
 
+    const STEP_RANGES = { 1: 'Aleph–Vav', 2: 'Zayin–Lamed', 3: 'Mem–Tzadik', 4: 'Kuf–Tav' };
+    const STEP_LETTER_IDS = {
+      1: ['alef', 'bet', 'vet', 'gimel', 'dalet', 'hei', 'vav'],
+      2: ['zayin', 'chet', 'tet', 'yud', 'kaf', 'chaf', 'chaf_sofit', 'lamed'],
+      3: ['mem', 'nun', 'samech', 'ayin', 'pei', 'fei', 'fei_sofit', 'tzadik'],
+      4: ['kuf', 'reish', 'shin', 'sin', 'tav']
+    };
+    const requestedStep = Number(new URLSearchParams(window.location.search).get('step'));
+    const activeStep = [1, 2, 3, 4].includes(requestedStep) ? requestedStep : null;
+    if (activeStep) {
+      const includedLetterIds = new Set(STEP_LETTER_IDS[activeStep]);
+      ALEPH_BET_DATA[1] = Object.values(ALEPH_BET_DATA).flat().filter(letter => includedLetterIds.has(letter.id));
+      ALEPH_BET_DATA[2] = [];
+      document.getElementById('partTabs').classList.add('hidden');
+      document.querySelectorAll('a[href="letters.html"]').forEach(link => { link.href = `letters.html#step-${activeStep}`; });
+      const title = document.querySelector('header h1');
+      const subtitle = document.querySelector('header p');
+      if (title) title.textContent = `Memory · Step ${activeStep}`;
+      if (subtitle) subtitle.textContent = `Step ${activeStep}: ${STEP_RANGES[activeStep]}`;
+      document.title = `Step ${activeStep} · Memory`;
+    }
+
+
     let currentPage = 1;
     let cardDeck = [];
     let selectedCards = [];
@@ -376,8 +399,7 @@
         cardEl.innerHTML = `
           <div class="card-inner">
             <div class="card-face card-back" aria-hidden="true">
-              <span class="font-hebrew text-5xl sm:text-6xl font-black leading-none">א</span>
-              <span class="relative text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em]">Alef-Bet</span>
+                            <span class="relative text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em]">Alef-Bet</span>
             </div>
             <div class="card-face card-front flex flex-col justify-between p-2.5 sm:p-3 text-zinc-950">
               <div class="flex items-center justify-between w-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider ${isHebrew ? 'text-[#B94723]' : 'text-sky-600'}">
@@ -456,7 +478,25 @@
       }
     }
 
-        function initGame() {
+    function switchPage(page) {
+      if (activeStep) return;
+      if (page !== 1 && page !== 2) return;
+
+      currentPage = page;
+      [1, 2].forEach(part => {
+        const tab = document.getElementById(`tabPart${part}`);
+        if (!tab) return;
+        const isActive = part === currentPage;
+        tab.classList.toggle('bg-[#FFC72C]', isActive);
+        tab.classList.toggle('text-zinc-950', isActive);
+        tab.classList.toggle('text-zinc-600', !isActive);
+        tab.setAttribute('aria-pressed', String(isActive));
+      });
+
+      initGame();
+    }
+
+    function initGame() {
       stopTimer();
       moves = 0;
       matchedPairs = 0;
@@ -487,7 +527,10 @@
       document.getElementById('modalTime').textContent = updateTimerDisplay();
 
       const nextBtn = document.getElementById('modalNextHalfBtn');
-      if (currentPage === 1) {
+      if (activeStep) {
+        nextBtn.textContent = `Back to Step ${activeStep}`;
+        nextBtn.onclick = () => { window.location.href = `letters.html#step-${activeStep}`; };
+      } else if (currentPage === 1) {
         nextBtn.textContent = 'Play Part 2 (ל – ת) →';
         nextBtn.onclick = () => {
           closeVictoryModal();
@@ -543,7 +586,7 @@
       const titleEl = document.getElementById('refModalTitle');
       const list = ALEPH_BET_DATA[currentPage];
 
-      titleEl.innerHTML = `Guide: Part ${currentPage} (${currentPage === 1 ? 'א – כ/ך' : 'ל – תּ/ת'})`;
+      titleEl.innerHTML = activeStep ? `Guide: Step ${activeStep} (${STEP_RANGES[activeStep]})` : `Guide: Part ${currentPage} (${currentPage === 1 ? 'א – כ/ך' : 'ל – תּ/ת'})`;
       listEl.innerHTML = '';
 
       list.forEach((item) => {
