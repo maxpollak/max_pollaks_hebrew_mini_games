@@ -50,15 +50,15 @@
       position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
       min-width:0; min-height:68px; padding:.4rem .3rem; border:3px solid #18181B;
       border-radius:1.1rem; box-shadow:3px 3px 0 #18181B; text-align:center;
-      cursor:grab; user-select:none; -webkit-user-select:none; touch-action:none;
+      color:#18181B; cursor:grab; user-select:none; -webkit-user-select:none; touch-action:none;
       transition:transform .12s ease, opacity .2s ease, box-shadow .12s ease, outline-color .12s ease;
     }
     .card:active { cursor:grabbing; }
     .card.hebrew-card { background:#fff; }
     .card.sound-card { background:#E0F2FE; }
     .card-kicker { margin-bottom:.2rem; font-size:.52rem; line-height:1; font-weight:900; letter-spacing:.12em; color:#71717a; }
-    .card-value { width:100%; font-size:clamp(.58rem, 1.1vw, .9rem); line-height:1.1; font-weight:900; overflow-wrap:anywhere; }
-    .hebrew-card .card-value { font-family:'Rubik','Varela Round',sans-serif; font-size:clamp(1.8rem, 4vw, 3rem); line-height:1; }
+    .card-value { width:100%; color:#18181B; font-size:clamp(.58rem, 1.1vw, .9rem); line-height:1.1; font-weight:900; overflow-wrap:anywhere; }
+    .hebrew-card .card-value { color:#18181B; font-family:'Rubik','Varela Round',sans-serif; font-size:clamp(1.8rem, 4vw, 3rem); line-height:1; }
     .card:not(.is-matched):hover { transform:translateY(-2px); box-shadow:5px 5px 0 #18181B; }
     .card.is-keyboard-selected { outline:4px solid #F59E0B; outline-offset:2px; }
     .card.is-dragging-source { opacity:.2; }
@@ -101,15 +101,6 @@
       </div>
     </div>
 
-    <div id="partTabs" class="flex bg-white p-1 rounded-2xl border-4 border-zinc-950 shadow-[4px_4px_0px_#18181B]">
-      <button id="tabPart1" onclick="switchPage(1)" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black transition-all bg-[#FFC72C] text-zinc-950">
-        Part 1: <span class="font-hebrew text-sm ml-0.5">א – כ/ך</span>
-      </button>
-      <button id="tabPart2" onclick="switchPage(2)" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black text-zinc-600 hover:text-zinc-950 transition-all">
-        Part 2: <span class="font-hebrew text-sm ml-0.5">ל – תּ/ת</span>
-      </button>
-    </div>
-
     <div class="flex items-center gap-2">
       <button onclick="toggleAudio()" class="fun-pill-btn p-2 rounded-2xl bg-white text-zinc-950 cursor-pointer" title="Toggle Sound">
         <svg id="soundIconOn" class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -125,7 +116,7 @@
         Guide
       </button>
 
-      <button onclick="initGame()" class="fun-pill-btn px-3.5 py-2 rounded-2xl bg-[#FFC72C] text-zinc-950 font-black text-xs cursor-pointer">
+      <button onclick="restartGame()" class="fun-pill-btn px-3.5 py-2 rounded-2xl bg-[#FFC72C] text-zinc-950 font-black text-xs cursor-pointer">
         Restart
       </button>
     </div>
@@ -156,12 +147,18 @@
     Drag a Hebrew letter onto the sound it makes. Correct matches disappear.
   </footer>
 
+  <div id="introOverlay" class="fixed inset-0 z-40 flex items-center justify-center p-6 bg-zinc-950/85 backdrop-blur-sm transition-opacity duration-300">
+    <p id="introText" role="status" aria-live="polite" class="max-w-5xl text-center text-4xl sm:text-6xl md:text-7xl font-black text-white leading-tight drop-shadow-lg transition-all duration-300 opacity-0 scale-90">
+      Drag each Hebrew letter onto its matching sound.
+    </p>
+  </div>
+
   <div id="victoryModal" class="fixed inset-0 bg-zinc-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden opacity-0 transition-opacity duration-200">
     <div class="bg-white border-4 border-zinc-950 rounded-[2rem] p-6 sm:p-8 max-w-sm w-full text-center shadow-[8px_8px_0px_#18181B] transform scale-95 transition-transform duration-200">
       <div class="w-24 h-24 mx-auto rounded-[1.5rem] bg-sky-100 border-4 border-zinc-950 flex items-end justify-center mb-3 shadow-[3px_3px_0px_#18181B] overflow-hidden"><span class="text-5xl leading-none" aria-hidden="true">🎉</span></div>
 
       <h2 class="text-2xl font-black text-zinc-950 mb-1">Kol HaKavod!</h2>
-      <p class="text-xs text-zinc-600 font-bold mb-5">You cleared all pairs for this section!</p>
+      <p id="victoryMessage" class="text-xs text-zinc-600 font-bold mb-5">You matched every letter in the Alef-Bet!</p>
 
       <div class="grid grid-cols-2 gap-3 bg-[#F7F4EA] p-3 rounded-2xl border-3 border-zinc-950 mb-5">
         <div>
@@ -175,8 +172,8 @@
       </div>
 
       <div class="flex flex-col gap-2.5">
-        <button id="modalNextHalfBtn" onclick="nextHalfAfterVictory()" class="fun-pill-btn w-full py-3 rounded-2xl bg-[#FFC72C] text-zinc-950 font-black text-sm cursor-pointer">
-          Play Part 2 &rarr;
+        <button id="modalNextHalfBtn" class="fun-pill-btn w-full py-3 rounded-2xl bg-[#FFC72C] text-zinc-950 font-black text-sm cursor-pointer hidden">
+          Back to Step
         </button>
         <button onclick="restartAfterVictory()" class="fun-pill-btn w-full py-2.5 rounded-2xl bg-white text-zinc-950 font-black text-xs cursor-pointer">
           Replay This Deck
@@ -216,8 +213,7 @@
   <script>
     // =================================================================
     // DATA: HEBREW LETTERS WITH AND WITHOUT DAGESH (BEGED KEFET)
-    // Part 1: Alef to Kaf/Chaf (including Bet/Vet, Kaf/Chaf, Final Chaf) - 14 pairs
-    // Part 2: Lamed to Tav (including Pei/Fei, Final Fei, Shin/Sin, Tav/Sav) - 14 pairs
+    // Stored in two source groups for organization; regular Match combines both into one deck.
     // =================================================================
     const ALEPH_BET_DATA = {
       1: [
@@ -261,13 +257,43 @@
       3: ['mem', 'nun', 'samech', 'ayin', 'pei', 'fei', 'fei_sofit', 'tzadik'],
       4: ['kuf', 'reish', 'shin', 'sin', 'tav']
     };
+    // English tiles pair each letter name with its sound, without example words.
+    const MATCH_SOUND_TEXT = {
+      alef: "'silent / vowel carrier'",
+      bet: "'B' sound",
+      vet: "'V' sound",
+      gimel: "'G' sound",
+      dalet: "'D' sound",
+      hei: "'H' sound",
+      vav: "'V' sound",
+      zayin: "'Z' sound",
+      chet: "'Ch' guttural sound",
+      tet: "'T' sound",
+      yud: "'Y' sound",
+      kaf: "'K' sound",
+      chaf: "'Ch' sound",
+      chaf_sofit: "'Ch' sound at word end",
+      lamed: "'L' sound",
+      mem: "'M' sound",
+      nun: "'N' sound",
+      samech: "'S' sound",
+      ayin: "'deep-throat vowel carrier'",
+      pei: "'P' sound",
+      fei: "'F' sound",
+      fei_sofit: "'F' sound at word end",
+      tzadik: "'Ts' sound",
+      kuf: "'K' sound",
+      reish: "'R' sound",
+      shin: "'Sh' sound",
+      sin: "'S' sound",
+      tav: "'T' sound"
+    };
     const requestedStep = Number(new URLSearchParams(window.location.search).get('step'));
     const activeStep = [1, 2, 3, 4].includes(requestedStep) ? requestedStep : null;
     if (activeStep) {
       const includedLetterIds = new Set(STEP_LETTER_IDS[activeStep]);
       ALEPH_BET_DATA[1] = Object.values(ALEPH_BET_DATA).flat().filter(letter => includedLetterIds.has(letter.id));
       ALEPH_BET_DATA[2] = [];
-      document.getElementById('partTabs').classList.add('hidden');
       document.querySelectorAll('a[href="letters.html"]').forEach(link => { link.href = `letters.html#step-${activeStep}`; });
       const title = document.querySelector('header h1');
       const subtitle = document.querySelector('header p');
@@ -277,11 +303,12 @@
     }
 
 
-    let currentPage = 1;
     let cardDeck = [];
     let keyboardCard = null;
     let activePointerDrag = null;
     let currentDropTarget = null;
+    let gameReady = false;
+    let introRunToken = 0;
     let timerStarted = false;
     let moves = 0;
     let matchedPairs = 0;
@@ -370,14 +397,14 @@
       return formatted;
     }
 
-    function buildDeck(page) {
-      const letters = ALEPH_BET_DATA[page];
+    function buildDeck() {
+      const letters = Object.values(ALEPH_BET_DATA).flat();
       totalPairs = letters.length;
       const deck = [];
 
       letters.forEach((item, index) => {
         deck.push({ uid: `${item.id}-heb-${index}`, matchKey: item.id, type: 'hebrew', display: item.hebrew });
-        deck.push({ uid: `${item.id}-sound-${index}`, matchKey: item.id, type: 'sound', display: item.sound });
+        deck.push({ uid: `${item.id}-sound-${index}`, matchKey: item.id, type: 'sound', display: `${item.name} (${MATCH_SOUND_TEXT[item.id]})` });
       });
 
       for (let i = deck.length - 1; i > 0; i--) {
@@ -436,13 +463,54 @@
     }
 
     function startMatchTimer() {
-      if (timerStarted) return;
+      if (!gameReady || timerStarted) return;
       timerStarted = true;
       startTimer();
     }
 
+    function waitForIntro(ms) {
+      return new Promise(resolve => window.setTimeout(resolve, ms));
+    }
+
+    async function runIntroSequence() {
+      const runToken = ++introRunToken;
+      const overlay = document.getElementById('introOverlay');
+      const text = document.getElementById('introText');
+      gameReady = false;
+
+      overlay.classList.remove('hidden', 'opacity-0');
+      text.textContent = 'Drag each Hebrew letter onto its matching sound.';
+      text.classList.add('opacity-0', 'scale-90');
+      await waitForIntro(40);
+      if (runToken !== introRunToken) return;
+      text.classList.remove('opacity-0', 'scale-90');
+
+      await waitForIntro(1800);
+      if (runToken !== introRunToken) return;
+
+      for (const number of ['3', '2', '1']) {
+        text.classList.add('opacity-0', 'scale-90');
+        await waitForIntro(300);
+        if (runToken !== introRunToken) return;
+        text.textContent = number;
+        text.classList.remove('opacity-0', 'scale-90');
+        await waitForIntro(700);
+        if (runToken !== introRunToken) return;
+      }
+
+      text.classList.add('opacity-0', 'scale-90');
+      await waitForIntro(300);
+      if (runToken !== introRunToken) return;
+      overlay.classList.add('opacity-0');
+      await waitForIntro(350);
+      if (runToken !== introRunToken) return;
+      overlay.classList.add('hidden');
+      gameReady = true;
+      startMatchTimer();
+    }
+
     function beginMatchDrag(event, cardEl, cardData) {
-      if (activePointerDrag || cardEl.classList.contains('is-matched')) return;
+      if (!gameReady || activePointerDrag || cardEl.classList.contains('is-matched')) return;
       if (event.pointerType === 'mouse' && event.button !== 0) return;
       event.preventDefault();
       startMatchTimer();
@@ -533,7 +601,7 @@
     }
 
     function onKeyboardActivate(cardEl, cardData) {
-      if (cardEl.classList.contains('is-matched')) return;
+      if (!gameReady || cardEl.classList.contains('is-matched')) return;
       startMatchTimer();
       soundSelect();
 
@@ -587,25 +655,8 @@
       }
     }
 
-    function switchPage(page) {
-      if (activeStep) return;
-      if (page !== 1 && page !== 2) return;
-
-      currentPage = page;
-      [1, 2].forEach(part => {
-        const tab = document.getElementById(`tabPart${part}`);
-        if (!tab) return;
-        const isActive = part === currentPage;
-        tab.classList.toggle('bg-[#FFC72C]', isActive);
-        tab.classList.toggle('text-zinc-950', isActive);
-        tab.classList.toggle('text-zinc-600', !isActive);
-        tab.setAttribute('aria-pressed', String(isActive));
-      });
-
-      initGame();
-    }
-
     function initGame() {
+      gameReady = false;
       stopTimer();
       moves = 0;
       matchedPairs = 0;
@@ -617,7 +668,7 @@
       document.getElementById('movesCount').textContent = '0';
       document.getElementById('timerText').textContent = '00:00';
 
-      cardDeck = buildDeck(currentPage);
+      cardDeck = buildDeck();
       document.getElementById('remainingCount').textContent = totalPairs;
 
       closeVictoryModal();
@@ -637,21 +688,15 @@
       document.getElementById('modalTime').textContent = updateTimerDisplay();
 
       const nextBtn = document.getElementById('modalNextHalfBtn');
+      const victoryMessage = document.getElementById('victoryMessage');
       if (activeStep) {
+        victoryMessage.textContent = `You cleared every pair in Step ${activeStep}!`;
+        nextBtn.classList.remove('hidden');
         nextBtn.textContent = `Back to Step ${activeStep}`;
         nextBtn.onclick = () => { window.location.href = `letters.html#step-${activeStep}`; };
-      } else if (currentPage === 1) {
-        nextBtn.textContent = 'Play Part 2 (ל – ת) →';
-        nextBtn.onclick = () => {
-          closeVictoryModal();
-          switchPage(2);
-        };
       } else {
-        nextBtn.textContent = 'Play Part 1 (א – כ) →';
-        nextBtn.onclick = () => {
-          closeVictoryModal();
-          switchPage(1);
-        };
+        victoryMessage.textContent = 'You matched every letter in the Alef-Bet!';
+        nextBtn.classList.add('hidden');
       }
 
       setTimeout(() => {
@@ -674,11 +719,12 @@
     function restartAfterVictory() {
       closeVictoryModal();
       initGame();
+      runIntroSequence();
     }
 
-    function nextHalfAfterVictory() {
-      closeVictoryModal();
-      switchPage(currentPage === 1 ? 2 : 1);
+    function restartGame() {
+      initGame();
+      runIntroSequence();
     }
 
     function toggleReferenceModal(show) {
@@ -694,9 +740,9 @@
     function updateReferenceModalContent() {
       const listEl = document.getElementById('refModalList');
       const titleEl = document.getElementById('refModalTitle');
-      const list = ALEPH_BET_DATA[currentPage];
+      const list = Object.values(ALEPH_BET_DATA).flat();
 
-      titleEl.innerHTML = activeStep ? `Guide: Step ${activeStep} (${STEP_RANGES[activeStep]})` : `Guide: Part ${currentPage} (${currentPage === 1 ? 'א – כ/ך' : 'ל – תּ/ת'})`;
+      titleEl.innerHTML = activeStep ? `Guide: Step ${activeStep} (${STEP_RANGES[activeStep]})` : 'Guide: All Letters';
       listEl.innerHTML = '';
 
       list.forEach((item) => {
@@ -792,6 +838,7 @@
 
     window.onload = function() {
       initGame();
+      runIntroSequence();
     };
   </script>
 </body>
