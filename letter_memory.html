@@ -76,19 +76,10 @@
       </a>
       <div>
         <h1 class="text-xl sm:text-2xl font-black text-zinc-950 tracking-tight">
-          Alef-Bet Match
+          Alef-Bet Memory
         </h1>
-        <p class="text-[11px] font-bold text-zinc-500">Flip two cards to match Hebrew letters with their names.</p>
+        <p class="text-[11px] font-bold text-zinc-500">Flip two cards to match a Hebrew letter with its name.</p>
       </div>
-    </div>
-
-    <div id="partTabs" class="flex bg-white p-1 rounded-2xl border-4 border-zinc-950 shadow-[4px_4px_0px_#18181B]">
-      <button id="tabPart1" onclick="switchPage(1)" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black transition-all bg-[#FFC72C] text-zinc-950">
-        Part 1: <span class="font-hebrew text-sm ml-0.5">א – כ/ך</span>
-      </button>
-      <button id="tabPart2" onclick="switchPage(2)" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black text-zinc-600 hover:text-zinc-950 transition-all">
-        Part 2: <span class="font-hebrew text-sm ml-0.5">ל – תּ/ת</span>
-      </button>
     </div>
 
     <div class="flex items-center gap-2">
@@ -135,7 +126,7 @@
   </main>
 
   <footer class="w-full text-center py-2 text-xs text-zinc-500 font-bold">
-    Match the Hebrew letter with its English name &bull; Flip two cards at a time.
+    Letter cards are shuffled each game &bull; Flip two cards at a time.
   </footer>
 
   <div id="victoryModal" class="fixed inset-0 bg-zinc-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden opacity-0 transition-opacity duration-200">
@@ -143,7 +134,7 @@
       <div class="w-24 h-24 mx-auto rounded-[1.5rem] bg-sky-100 border-4 border-zinc-950 flex items-end justify-center mb-3 shadow-[3px_3px_0px_#18181B] overflow-hidden"><span class="text-5xl leading-none" aria-hidden="true">🎉</span></div>
 
       <h2 class="text-2xl font-black text-zinc-950 mb-1">Kol HaKavod!</h2>
-      <p class="text-xs text-zinc-600 font-bold mb-5">You cleared all pairs for this section!</p>
+      <p id="victoryMessage" class="text-xs text-zinc-600 font-bold mb-5">You matched every letter!</p>
 
       <div class="grid grid-cols-2 gap-3 bg-[#F7F4EA] p-3 rounded-2xl border-3 border-zinc-950 mb-5">
         <div>
@@ -157,11 +148,11 @@
       </div>
 
       <div class="flex flex-col gap-2.5">
-        <button id="modalNextHalfBtn" onclick="nextHalfAfterVictory()" class="fun-pill-btn w-full py-3 rounded-2xl bg-[#FFC72C] text-zinc-950 font-black text-sm cursor-pointer">
-          Play Part 2 &rarr;
+        <button id="modalNextHalfBtn" class="fun-pill-btn w-full py-3 rounded-2xl bg-[#FFC72C] text-zinc-950 font-black text-sm cursor-pointer hidden">
+          Back to Step
         </button>
         <button onclick="restartAfterVictory()" class="fun-pill-btn w-full py-2.5 rounded-2xl bg-white text-zinc-950 font-black text-xs cursor-pointer">
-          Replay This Deck
+          Play Another Random Set
         </button>
         <a href="letters.html" class="fun-pill-btn w-full py-2.5 rounded-2xl bg-zinc-100 text-zinc-600 font-bold text-xs cursor-pointer text-center block">
           Back to Games Menu
@@ -198,8 +189,7 @@
   <script>
     // =================================================================
     // DATA: HEBREW LETTERS WITH AND WITHOUT DAGESH (BEGED KEFET)
-    // Part 1: Alef to Kaf/Chaf (including Bet/Vet, Kaf/Chaf, Final Chaf) - 14 pairs
-    // Part 2: Lamed to Tav (including Pei/Fei, Final Fei, Shin/Sin, Tav/Sav) - 14 pairs
+    // The full alphabet is played in one deck and shuffled each game.
     // =================================================================
     const ALEPH_BET_DATA = {
       1: [
@@ -249,7 +239,6 @@
       const includedLetterIds = new Set(STEP_LETTER_IDS[activeStep]);
       ALEPH_BET_DATA[1] = Object.values(ALEPH_BET_DATA).flat().filter(letter => includedLetterIds.has(letter.id));
       ALEPH_BET_DATA[2] = [];
-      document.getElementById('partTabs').classList.add('hidden');
       document.querySelectorAll('a[href="letters.html"]').forEach(link => { link.href = `letters.html#step-${activeStep}`; });
       const title = document.querySelector('header h1');
       const subtitle = document.querySelector('header p');
@@ -259,13 +248,12 @@
     }
 
 
-    let currentPage = 1;
     let cardDeck = [];
     let selectedCards = [];
     let isLocked = false;
     let moves = 0;
     let matchedPairs = 0;
-    let totalPairs = 14;
+    let totalPairs = 28;
     let timerInterval = null;
     let secondsElapsed = 0;
     let audioEnabled = true;
@@ -350,12 +338,17 @@
       return formatted;
     }
 
-    function buildDeck(page) {
-      const letters = ALEPH_BET_DATA[page];
-      totalPairs = letters.length;
+    function buildDeck() {
+      const letters = Object.values(ALEPH_BET_DATA).flat();
+      for (let i = letters.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [letters[i], letters[j]] = [letters[j], letters[i]];
+      }
+      const roundLetters = letters.slice(0, Math.min(14, letters.length));
+      totalPairs = roundLetters.length;
       let deck = [];
 
-      letters.forEach((item, index) => {
+      roundLetters.forEach((item, index) => {
         deck.push({
           uid: `${item.id}-heb-${index}`,
           matchKey: item.id,
@@ -453,16 +446,20 @@
         soundMatch();
         matchedPairs++;
         document.getElementById('remainingCount').textContent = totalPairs - matchedPairs;
-        [first, second].forEach(card => {
-          card.element.classList.remove('is-selected');
-          card.element.classList.add('is-matched');
-          card.element.setAttribute('aria-pressed', 'false');
-          card.element.setAttribute('aria-disabled', 'true');
-          card.element.setAttribute('aria-label', `Matched: ${card.data.display}`);
-        });
         selectedCards = [];
-        isLocked = false;
-        if (matchedPairs === totalPairs) handleVictory();
+        window.setTimeout(() => {
+          [first, second].forEach(card => {
+            card.element.classList.remove('is-selected');
+            card.element.classList.add('is-matched');
+            card.element.setAttribute('aria-pressed', 'false');
+            card.element.setAttribute('aria-disabled', 'true');
+            card.element.setAttribute('aria-label', `Matched: ${card.data.display}`);
+          });
+          window.setTimeout(() => {
+            isLocked = false;
+            if (matchedPairs === totalPairs) handleVictory();
+          }, 380);
+        }, 450);
       } else {
         soundMismatch();
         [first, second].forEach(card => card.element.classList.add('is-wrong'));
@@ -478,24 +475,6 @@
       }
     }
 
-    function switchPage(page) {
-      if (activeStep) return;
-      if (page !== 1 && page !== 2) return;
-
-      currentPage = page;
-      [1, 2].forEach(part => {
-        const tab = document.getElementById(`tabPart${part}`);
-        if (!tab) return;
-        const isActive = part === currentPage;
-        tab.classList.toggle('bg-[#FFC72C]', isActive);
-        tab.classList.toggle('text-zinc-950', isActive);
-        tab.classList.toggle('text-zinc-600', !isActive);
-        tab.setAttribute('aria-pressed', String(isActive));
-      });
-
-      initGame();
-    }
-
     function initGame() {
       stopTimer();
       moves = 0;
@@ -507,7 +486,7 @@
       document.getElementById('movesCount').textContent = '0';
       document.getElementById('timerText').textContent = '00:00';
 
-      cardDeck = buildDeck(currentPage);
+      cardDeck = buildDeck();
       document.getElementById('remainingCount').textContent = totalPairs;
 
       closeVictoryModal();
@@ -527,21 +506,15 @@
       document.getElementById('modalTime').textContent = updateTimerDisplay();
 
       const nextBtn = document.getElementById('modalNextHalfBtn');
+      const victoryMessage = document.getElementById('victoryMessage');
       if (activeStep) {
+        victoryMessage.textContent = `You matched every letter in Step ${activeStep}!`;
+        nextBtn.classList.remove('hidden');
         nextBtn.textContent = `Back to Step ${activeStep}`;
         nextBtn.onclick = () => { window.location.href = `letters.html#step-${activeStep}`; };
-      } else if (currentPage === 1) {
-        nextBtn.textContent = 'Play Part 2 (ל – ת) →';
-        nextBtn.onclick = () => {
-          closeVictoryModal();
-          switchPage(2);
-        };
       } else {
-        nextBtn.textContent = 'Play Part 1 (א – כ) →';
-        nextBtn.onclick = () => {
-          closeVictoryModal();
-          switchPage(1);
-        };
+        victoryMessage.textContent = `You matched all ${totalPairs} randomly selected letter pairs!`;
+        nextBtn.classList.add('hidden');
       }
 
       setTimeout(() => {
@@ -566,11 +539,6 @@
       initGame();
     }
 
-    function nextHalfAfterVictory() {
-      closeVictoryModal();
-      switchPage(currentPage === 1 ? 2 : 1);
-    }
-
     function toggleReferenceModal(show) {
       const modal = document.getElementById('referenceModal');
       if (show) {
@@ -584,9 +552,9 @@
     function updateReferenceModalContent() {
       const listEl = document.getElementById('refModalList');
       const titleEl = document.getElementById('refModalTitle');
-      const list = ALEPH_BET_DATA[currentPage];
+      const list = Object.values(ALEPH_BET_DATA).flat();
 
-      titleEl.innerHTML = activeStep ? `Guide: Step ${activeStep} (${STEP_RANGES[activeStep]})` : `Guide: Part ${currentPage} (${currentPage === 1 ? 'א – כ/ך' : 'ל – תּ/ת'})`;
+      titleEl.innerHTML = activeStep ? `Guide: Step ${activeStep} (${STEP_RANGES[activeStep]})` : 'Guide: All Letters';
       listEl.innerHTML = '';
 
       list.forEach((item) => {
