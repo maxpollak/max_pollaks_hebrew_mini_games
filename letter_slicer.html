@@ -197,14 +197,19 @@
       { id: 'yud', hebrew: 'י', name: 'Yud', color: '#8b5cf6', dagesh: false, lookalikes: ['vav', 'zayin'] },
       { id: 'kaf', hebrew: 'כּ', name: 'Kaf', color: '#d946ef', dagesh: true, lookalikes: ['chaf', 'bet', 'vet'] },
       { id: 'chaf', hebrew: 'כ', name: 'Chaf', color: '#c026d3', dagesh: false, lookalikes: ['kaf', 'bet', 'vet'] },
+      { id: 'chaf_sofit', hebrew: 'ך', name: 'Final Chaf', color: '#a21caf', dagesh: false, lookalikes: ['chaf', 'kaf'] },
       { id: 'lamed', hebrew: 'ל', name: 'Lamed', color: '#f43f5e', dagesh: false, lookalikes: ['dalet', 'kuf'] },
       { id: 'mem', hebrew: 'מ', name: 'Mem', color: '#ea580c', dagesh: false, lookalikes: ['tet', 'samech'] },
+      { id: 'mem_sofit', hebrew: 'ם', name: 'Final Mem', color: '#c2410c', dagesh: false, lookalikes: ['mem'] },
       { id: 'nun', hebrew: 'נ', name: 'Nun', color: '#ca8a04', dagesh: false, lookalikes: ['gimel', 'vav', 'zayin'] },
+      { id: 'nun_sofit', hebrew: 'ן', name: 'Final Nun', color: '#a16207', dagesh: false, lookalikes: ['nun', 'zayin'] },
       { id: 'samech', hebrew: 'ס', name: 'Samech', color: '#84cc16', dagesh: false, lookalikes: ['mem', 'tet'] },
       { id: 'ayin', hebrew: 'ע', name: 'Ayin', color: '#10b981', dagesh: false, lookalikes: ['tzadik'] },
       { id: 'pei', hebrew: 'פּ', name: 'Pei', color: '#0284c7', dagesh: true, lookalikes: ['fei', 'bet', 'kaf'] },
       { id: 'fei', hebrew: 'פ', name: 'Fei', color: '#0369a1', dagesh: false, lookalikes: ['pei', 'chaf', 'tet'] },
+      { id: 'fei_sofit', hebrew: 'ף', name: 'Final Fey', color: '#075985', dagesh: false, lookalikes: ['fei', 'pei'] },
       { id: 'tzadik', hebrew: 'צ', name: 'Tzadik', color: '#2563eb', dagesh: false, lookalikes: ['ayin'] },
+      { id: 'tzadik_sofit', hebrew: 'ץ', name: 'Final Tzadi', color: '#1d4ed8', dagesh: false, lookalikes: ['tzadik'] },
       { id: 'kuf', hebrew: 'ק', name: 'Kuf', color: '#4f46e5', dagesh: false, lookalikes: ['lamed', 'reish'] },
       { id: 'reish', hebrew: 'ר', name: 'Reish', color: '#7c3aed', dagesh: false, lookalikes: ['dalet', 'vav', 'kuf'] },
       { id: 'shin', hebrew: 'שׁ', name: 'Shin', color: '#db2777', dagesh: false, lookalikes: ['sin', 'alef'] },
@@ -212,12 +217,17 @@
       { id: 'tav', hebrew: 'תּ', name: 'Tav', color: '#e11d48', dagesh: true, lookalikes: ['hei', 'chet'] }
     ];
 
-    const STEP_RANGES = { 1: 'Aleph–Vav', 2: 'Zayin–Lamed', 3: 'Mem–Tzadik', 4: 'Kuf–Tav' };
+    const STEP_RANGES = {
+      1: 'Foundational Letters',
+      2: 'Building Basic Vocabulary',
+      3: 'Expanding Decoding Skills',
+      4: 'Completing the Aleph-Bet'
+    };
     const STEP_LETTER_IDS = {
-      1: ['alef', 'bet', 'vet', 'gimel', 'dalet', 'hei', 'vav'],
-      2: ['zayin', 'chet', 'tet', 'yud', 'kaf', 'chaf', 'chaf_sofit', 'lamed'],
-      3: ['mem', 'nun', 'samech', 'ayin', 'pei', 'fei', 'fei_sofit', 'tzadik'],
-      4: ['kuf', 'reish', 'shin', 'sin', 'tav']
+      1: ['shin', 'bet', 'vet', 'tav', 'lamed', 'mem', 'mem_sofit', 'vav'],
+      2: ['alef', 'reish', 'hei', 'yud', 'nun', 'nun_sofit', 'dalet', 'tet'],
+      3: ['chet', 'kaf', 'chaf', 'chaf_sofit', 'pei', 'fei', 'fei_sofit', 'samech'],
+      4: ['gimel', 'zayin', 'ayin', 'tzadik', 'tzadik_sofit', 'kuf', 'sin']
     };
     const requestedStep = Number(new URLSearchParams(window.location.search).get('step'));
     const activeStep = [1, 2, 3, 4].includes(requestedStep) ? requestedStep : null;
