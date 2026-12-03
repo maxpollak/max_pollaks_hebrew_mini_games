@@ -237,14 +237,19 @@
       { id: 'yud', hebrew: 'י', name: 'Yud', dagesh: false },
       { id: 'kaf', hebrew: 'כּ', name: 'Kaf', dagesh: true },
       { id: 'chaf', hebrew: 'כ', name: 'Chaf', dagesh: false },
+      { id: 'chaf_sofit', hebrew: 'ך', name: 'Final Chaf', dagesh: false },
       { id: 'lamed', hebrew: 'ל', name: 'Lamed', dagesh: false },
       { id: 'mem', hebrew: 'מ', name: 'Mem', dagesh: false },
+      { id: 'mem_sofit', hebrew: 'ם', name: 'Final Mem', dagesh: false },
       { id: 'nun', hebrew: 'נ', name: 'Nun', dagesh: false },
+      { id: 'nun_sofit', hebrew: 'ן', name: 'Final Nun', dagesh: false },
       { id: 'samech', hebrew: 'ס', name: 'Samech', dagesh: false },
       { id: 'ayin', hebrew: 'ע', name: 'Ayin', dagesh: false },
       { id: 'pei', hebrew: 'פּ', name: 'Pei', dagesh: true },
       { id: 'fei', hebrew: 'פ', name: 'Fei', dagesh: false },
+      { id: 'fei_sofit', hebrew: 'ף', name: 'Final Fey', dagesh: false },
       { id: 'tzadik', hebrew: 'צ', name: 'Tzadik', dagesh: false },
+      { id: 'tzadik_sofit', hebrew: 'ץ', name: 'Final Tzadi', dagesh: false },
       { id: 'kuf', hebrew: 'ק', name: 'Kuf', dagesh: false },
       { id: 'reish', hebrew: 'ר', name: 'Reish', dagesh: false },
       { id: 'shin', hebrew: 'שׁ', name: 'Shin', dagesh: false },
@@ -252,12 +257,17 @@
       { id: 'tav', hebrew: 'תּ', name: 'Tav', dagesh: true }
     ];
 
-    const STEP_RANGES = { 1: 'Aleph–Vav', 2: 'Zayin–Lamed', 3: 'Mem–Tzadik', 4: 'Kuf–Tav' };
+    const STEP_RANGES = {
+      1: 'Foundational Letters',
+      2: 'Building Basic Vocabulary',
+      3: 'Expanding Decoding Skills',
+      4: 'Completing the Aleph-Bet'
+    };
     const STEP_LETTER_IDS = {
-      1: ['alef', 'bet', 'vet', 'gimel', 'dalet', 'hei', 'vav'],
-      2: ['zayin', 'chet', 'tet', 'yud', 'kaf', 'chaf', 'chaf_sofit', 'lamed'],
-      3: ['mem', 'nun', 'samech', 'ayin', 'pei', 'fei', 'fei_sofit', 'tzadik'],
-      4: ['kuf', 'reish', 'shin', 'sin', 'tav']
+      1: ['shin', 'bet', 'vet', 'tav', 'lamed', 'mem', 'mem_sofit', 'vav'],
+      2: ['alef', 'reish', 'hei', 'yud', 'nun', 'nun_sofit', 'dalet', 'tet'],
+      3: ['chet', 'kaf', 'chaf', 'chaf_sofit', 'pei', 'fei', 'fei_sofit', 'samech'],
+      4: ['gimel', 'zayin', 'ayin', 'tzadik', 'tzadik_sofit', 'kuf', 'sin']
     };
     const requestedStep = Number(new URLSearchParams(window.location.search).get('step'));
     const activeStep = [1, 2, 3, 4].includes(requestedStep) ? requestedStep : null;
