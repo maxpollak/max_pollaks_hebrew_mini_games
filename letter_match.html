@@ -242,13 +242,16 @@
       2: [
         { id: 'lamed', hebrew: 'ל', name: 'Lamed', sound: '"L" sound', dagesh: false },
         { id: 'mem', hebrew: 'מ', name: 'Mem', sound: '"M" sound', dagesh: false },
+        { id: 'mem_sofit', hebrew: 'ם', name: 'Final Mem', sound: 'Final "M" at word end', dagesh: false },
         { id: 'nun', hebrew: 'נ', name: 'Nun', sound: '"N" sound', dagesh: false },
+        { id: 'nun_sofit', hebrew: 'ן', name: 'Final Nun', sound: 'Final "N" at word end', dagesh: false },
         { id: 'samech', hebrew: 'ס', name: 'Samech', sound: '"S" sound', dagesh: false },
         { id: 'ayin', hebrew: 'ע', name: 'Ayin', sound: 'Deep throat vowel carrier', dagesh: false },
         { id: 'pei', hebrew: 'פּ', name: 'Pei', sound: '"P" sound (has Dagesh dot)', dagesh: true },
         { id: 'fei', hebrew: 'פ', name: 'Fei', sound: '"F" sound (no Dagesh dot)', dagesh: false },
         { id: 'fei_sofit', hebrew: 'ף', name: 'Fei Sofit', sound: 'Final "F" at word end', dagesh: false },
         { id: 'tzadik', hebrew: 'צ', name: 'Tzadik', sound: '"Ts" sound', dagesh: false },
+        { id: 'tzadik_sofit', hebrew: 'ץ', name: 'Final Tzadi', sound: 'Final "Ts" at word end', dagesh: false },
         { id: 'kuf', hebrew: 'ק', name: 'Kuf', sound: '"K" sound', dagesh: false },
         { id: 'reish', hebrew: 'ר', name: 'Reish', sound: '"R" sound', dagesh: false },
         { id: 'shin', hebrew: 'שׁ', name: 'Shin', sound: '"Sh" sound (dot on right)', dagesh: false },
@@ -257,12 +260,17 @@
       ]
     };
 
-    const STEP_RANGES = { 1: 'Aleph–Vav', 2: 'Zayin–Lamed', 3: 'Mem–Tzadik', 4: 'Kuf–Tav' };
+    const STEP_RANGES = {
+      1: 'Foundational Letters',
+      2: 'Building Basic Vocabulary',
+      3: 'Expanding Decoding Skills',
+      4: 'Completing the Aleph-Bet'
+    };
     const STEP_LETTER_IDS = {
-      1: ['alef', 'bet', 'vet', 'gimel', 'dalet', 'hei', 'vav'],
-      2: ['zayin', 'chet', 'tet', 'yud', 'kaf', 'chaf', 'chaf_sofit', 'lamed'],
-      3: ['mem', 'nun', 'samech', 'ayin', 'pei', 'fei', 'fei_sofit', 'tzadik'],
-      4: ['kuf', 'reish', 'shin', 'sin', 'tav']
+      1: ['shin', 'bet', 'vet', 'tav', 'lamed', 'mem', 'mem_sofit', 'vav'],
+      2: ['alef', 'reish', 'hei', 'yud', 'nun', 'nun_sofit', 'dalet', 'tet'],
+      3: ['chet', 'kaf', 'chaf', 'chaf_sofit', 'pei', 'fei', 'fei_sofit', 'samech'],
+      4: ['gimel', 'zayin', 'ayin', 'tzadik', 'tzadik_sofit', 'kuf', 'sin']
     };
     // English tiles pair each letter name with its sound, without example words.
     const MATCH_SOUND_TEXT = {
@@ -282,13 +290,16 @@
       chaf_sofit: "'Ch' sound at word end",
       lamed: "'L' sound",
       mem: "'M' sound",
+      mem_sofit: "'M' sound at word end",
       nun: "'N' sound",
+      nun_sofit: "'N' sound at word end",
       samech: "'S' sound",
       ayin: "'deep-throat vowel carrier'",
       pei: "'P' sound",
       fei: "'F' sound",
       fei_sofit: "'F' sound at word end",
       tzadik: "'Ts' sound",
+      tzadik_sofit: "'Ts' sound at word end",
       kuf: "'K' sound",
       reish: "'R' sound",
       shin: "'Sh' sound",
