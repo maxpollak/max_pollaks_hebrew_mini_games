@@ -139,6 +139,10 @@
         <span id="scoreVal" class="font-mono text-base font-black text-zinc-950">0</span>
       </div>
 
+      <button id="audioMuteBtn" type="button" onclick="toggleAudioMuted()" class="fun-pill-btn w-11 h-10 rounded-2xl bg-white text-zinc-950 font-black text-lg flex items-center justify-center cursor-pointer" aria-label="Mute sound" title="Mute sound">
+        <span id="audioMuteIcon" aria-hidden="true">🔊</span>
+      </button>
+
       <button onclick="initGame()" class="fun-pill-btn px-4 py-2 rounded-2xl bg-[#FFC72C] text-zinc-950 font-black text-xs sm:text-sm cursor-pointer">
         Restart
       </button>
@@ -150,6 +154,9 @@
     <div class="flex flex-col items-center gap-1">
       <div id="promptBar" class="bg-white border-4 border-zinc-950 rounded-2xl px-6 py-2.5 shadow-[4px_4px_0px_#18181B] flex items-center gap-3 transition-colors duration-200"><span class="text-xs font-black uppercase tracking-wider text-zinc-500">Target Sound:</span>
         <span id="targetPromptText" class="text-xl font-black text-amber-600 uppercase font-mono tracking-wider">--</span>
+        <button id="playTargetSoundBtn" type="button" onclick="playTargetSound()" class="fun-pill-btn w-10 h-10 rounded-xl bg-sky-100 text-zinc-950 flex items-center justify-center cursor-pointer" aria-label="Repeat target sound" title="Hear target sound">
+          <span aria-hidden="true">👂</span>
+        </button>
       </div>
       <span id="warningMsg" class="text-xs font-black text-rose-500 h-4 opacity-0 transition-opacity">Wrong vowel! Match the top target sound.</span>
     </div>
@@ -196,7 +203,8 @@
     // =================================================================
     const VOWELS_DATA = [
       { 
-        soundLabel: 'A', 
+        soundLabel: 'AH',
+        spokenText: '\u05D0\u05B8\u05D4', // אָה
         color: '#FFC72C', 
         matrix: [
           [1, 1, 1],
@@ -204,21 +212,33 @@
         ] // T-like connected block shape
       },
       { 
-        soundLabel: 'E', 
+        soundLabel: 'EH',
+        spokenText: '\u05D0\u05B6\u05D4', // אֶה
         color: '#38BDF8', 
         matrix: [
-          [1, 1, 1]
-        ] // 3 connected horizontal blocks (line)
+          [1, 0, 1],
+          [0, 1, 0]
+        ] // Segol: two upper dots and one centered below
       },
       { 
-        soundLabel: 'EE', 
+        soundLabel: 'EI',
+        spokenText: '\u05D0\u05B5\u05D9', // אֵי
+        color: '#F97316',
+        matrix: [
+          [1, 1]
+        ] // Tsere/Tzeire: two horizontal dots
+      },
+      { 
+        soundLabel: 'EE',
+        spokenText: '\u05D0\u05B4\u05D9', // אִי
         color: '#34D399', 
         matrix: [
           [1]
         ] // Standalone single dot block
       },
       { 
-        soundLabel: 'OO', 
+        soundLabel: 'OO',
+        spokenText: '\u05D0\u05D5\u05BC', // אוּ
         color: '#A78BFA', 
         matrix: [
           [1, 0, 0],
@@ -227,7 +247,8 @@
         ] // Three diagonal connected blocks
       },
       { 
-        soundLabel: 'OH', 
+        soundLabel: 'OH',
+        spokenText: '\u05D0\u05D5\u05B9', // אוֹ
         color: '#FB7185', 
         matrix: [
           [1, 0],
@@ -242,6 +263,89 @@
     let availableShapes = []; 
     let currentTargetVowel = null;
     let clearAnimationInProgress = false;
+    let audioMuted = false;
+    let speechRequestId = 0;
+    let activeSpeechUtterance = null;
+    let queuedTargetSpeech = null;
+
+    function getIsraeliHebrewVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices();
+      return voices.find(voice => /^he[-_]IL$/i.test(voice.lang)) ||
+        voices.find(voice => /^he([_-]|$)/i.test(voice.lang)) || null;
+    }
+
+    function playTargetSound() {
+      if (audioMuted || !currentTargetVowel || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
+      const requestId = ++speechRequestId;
+      const speech = window.speechSynthesis;
+      const textToSpeak = currentTargetVowel.spokenText;
+
+      const speak = (text, queuedRequestId) => {
+        if (queuedRequestId !== speechRequestId || audioMuted || !currentTargetVowel) return;
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'he-IL';
+        const israeliVoice = getIsraeliHebrewVoice();
+        if (israeliVoice) utterance.voice = israeliVoice;
+        utterance.rate = 1;
+        utterance.volume = 0.25;
+        activeSpeechUtterance = utterance;
+
+        // Best-effort soft start: some speech engines apply volume changes
+        // during playback, while others keep the initial volume for the whole utterance.
+        utterance.onstart = () => {
+          [[15, 0.4], [30, 0.65], [45, 1]].forEach(([delayMs, level]) => {
+            setTimeout(() => {
+              if (activeSpeechUtterance === utterance && !audioMuted) {
+                utterance.volume = level;
+              }
+            }, delayMs);
+          });
+        };
+
+        const finishUtterance = () => {
+          if (activeSpeechUtterance !== utterance) return;
+          activeSpeechUtterance = null;
+          const nextSpeech = queuedTargetSpeech;
+          queuedTargetSpeech = null;
+          if (nextSpeech) speak(nextSpeech.text, nextSpeech.requestId);
+        };
+        utterance.onend = finishUtterance;
+        utterance.onerror = finishUtterance;
+        speech.speak(utterance);
+      };
+
+      // Let a sound finish before speaking a changed target. Canceling and
+      // immediately restarting can itself create a small stutter.
+      if (activeSpeechUtterance || speech.speaking || speech.pending) {
+        queuedTargetSpeech = { text: textToSpeak, requestId };
+      } else {
+        speak(textToSpeak, requestId);
+      }
+    }
+
+    function stopTargetSound() {
+      speechRequestId++;
+      queuedTargetSpeech = null;
+      activeSpeechUtterance = null;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function toggleAudioMuted() {
+      audioMuted = !audioMuted;
+      const button = document.getElementById('audioMuteBtn');
+      const icon = document.getElementById('audioMuteIcon');
+      const label = audioMuted ? 'Unmute sound' : 'Mute sound';
+      icon.textContent = audioMuted ? '🔇' : '🔊';
+      button.setAttribute('aria-label', label);
+      button.title = label;
+
+      if (audioMuted) {
+        stopTargetSound();
+      } else {
+        playTargetSound();
+      }
+    }
 
     // Active drag tracking state
     let activeDrag = null; // { trayIndex, shapeObj, bubbleBox, clientX, clientY }
@@ -250,6 +354,7 @@
     // 2. GAME LOGIC & RENDERING
     // =================================================================
     function initGame() {
+      stopTargetSound();
       board = Array(BOARD_SIZE).fill(0).map(() => Array(BOARD_SIZE).fill(null));
       score = 0;
       document.getElementById('scoreVal').textContent = '0';
@@ -288,6 +393,8 @@
       if (playableShapes.length === 0) {
         currentTargetVowel = null;
         document.getElementById('targetPromptText').textContent = '--';
+        document.getElementById('playTargetSoundBtn').disabled = true;
+        stopTargetSound();
         return false;
       }
 
@@ -297,6 +404,8 @@
       currentTargetVowel = randomPlayable.vowel;
       document.getElementById('targetPromptText').textContent =
         currentTargetVowel.soundLabel;
+      document.getElementById('playTargetSoundBtn').disabled = false;
+      playTargetSound();
 
       return true;
     }
