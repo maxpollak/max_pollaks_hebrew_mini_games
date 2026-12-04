@@ -143,6 +143,10 @@
         <span id="audioMuteIcon" aria-hidden="true">🔊</span>
       </button>
 
+      <button type="button" onclick="openGuide()" class="fun-pill-btn px-4 py-2 rounded-2xl bg-white text-zinc-950 font-black text-xs sm:text-sm cursor-pointer">
+        Guide
+      </button>
+
       <button onclick="initGame()" class="fun-pill-btn px-4 py-2 rounded-2xl bg-[#FFC72C] text-zinc-950 font-black text-xs sm:text-sm cursor-pointer">
         Restart
       </button>
@@ -176,6 +180,52 @@
   <footer class="w-full text-center py-2 text-xs text-zinc-500 font-bold">
     Match the English sound at the top &bull; Drag shapes onto the board &bull; Clear full rows &amp; columns!
   </footer>
+
+  <!-- VOWEL GUIDE: BLOCKS THE GAME WHILE OPEN -->
+  <div id="guideModal" class="fixed inset-0 bg-zinc-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-[60] hidden opacity-0 transition-opacity duration-200" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="bg-white border-4 border-zinc-950 rounded-[2rem] p-5 sm:p-7 max-w-2xl w-full max-h-[90vh] overflow-y-auto text-center shadow-[8px_8px_0px_#18181B] transform scale-95 transition-transform duration-200">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="text-left">
+          <h2 id="guideTitle" class="text-2xl font-black text-zinc-950">Vowel Guide</h2>
+          <p class="text-xs text-zinc-600 font-bold mt-1">Each sample uses Aleph (א) to show where the vowel mark goes.</p>
+        </div>
+        <button type="button" onclick="closeGuide()" class="fun-pill-btn w-10 h-10 shrink-0 rounded-xl bg-white text-zinc-950 font-black text-xl cursor-pointer" aria-label="Close vowel guide">×</button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-left text-black">
+        <div class="rounded-2xl border-2 border-zinc-950 bg-amber-50 p-3 flex items-center gap-3 text-black">
+          <span class="font-hebrew text-4xl font-black text-black">אָ</span>
+          <span><strong class="block font-mono text-xl font-black lowercase text-black">ah</strong><span class="block text-[10px] font-semibold lowercase text-zinc-500">kamatz</span></span>
+        </div>
+        <div class="rounded-2xl border-2 border-zinc-950 bg-amber-50 p-3 flex items-center gap-3 text-black">
+          <span class="font-hebrew text-4xl font-black text-black">אַ</span>
+          <span><strong class="block font-mono text-xl font-black lowercase text-black">ah</strong><span class="block text-[10px] font-semibold lowercase text-zinc-500">patach</span></span>
+        </div>
+        <div class="rounded-2xl border-2 border-zinc-950 bg-sky-50 p-3 flex items-center gap-3 text-black">
+          <span class="font-hebrew text-4xl font-black text-black">אֶ</span>
+          <span><strong class="block font-mono text-xl font-black lowercase text-black">eh</strong><span class="block text-[10px] font-semibold lowercase text-zinc-500">segol</span></span>
+        </div>
+        <div class="rounded-2xl border-2 border-zinc-950 bg-orange-50 p-3 flex items-center gap-3 text-black">
+          <span class="font-hebrew text-4xl font-black text-black">אֵ</span>
+          <span><strong class="block font-mono text-xl font-black lowercase text-black">ei</strong><span class="block text-[10px] font-semibold lowercase text-zinc-500">tsere / tzeire</span></span>
+        </div>
+        <div class="rounded-2xl border-2 border-zinc-950 bg-emerald-50 p-3 flex items-center gap-3 text-black">
+          <span class="font-hebrew text-4xl font-black text-black">אִ</span>
+          <span><strong class="block font-mono text-xl font-black lowercase text-black">ee</strong><span class="block text-[10px] font-semibold lowercase text-zinc-500">chirik</span></span>
+        </div>
+        <div class="rounded-2xl border-2 border-zinc-950 bg-rose-50 p-3 flex items-center gap-3 text-black">
+          <span class="font-hebrew text-4xl font-black text-black">אֹ</span>
+          <span><strong class="block font-mono text-xl font-black lowercase text-black">oh</strong><span class="block text-[10px] font-semibold lowercase text-zinc-500">cholam</span></span>
+        </div>
+        <div class="rounded-2xl border-2 border-zinc-950 bg-violet-50 p-3 flex items-center gap-3 col-span-2 sm:col-span-1 text-black">
+          <span class="font-hebrew text-4xl font-black text-black">אֻ</span>
+          <span><strong class="block font-mono text-xl font-black lowercase text-black">oo</strong><span class="block text-[10px] font-semibold lowercase text-zinc-500">kubutz</span></span>
+        </div>
+      </div>
+
+      <button type="button" onclick="closeGuide()" class="fun-pill-btn mt-5 w-full py-3 rounded-2xl bg-[#FFC72C] text-zinc-950 font-black text-sm cursor-pointer">Back to Game</button>
+    </div>
+  </div>
 
   <div id="gameOverModal" class="fixed inset-0 bg-zinc-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden opacity-0 transition-opacity duration-200">
     <div class="bg-white border-4 border-zinc-950 rounded-[2rem] p-6 sm:p-8 max-w-sm w-full text-center shadow-[8px_8px_0px_#18181B] transform scale-95 transition-transform duration-200">
@@ -347,6 +397,47 @@
       }
     }
 
+    function openGuide() {
+      const modal = document.getElementById('guideModal');
+      if (!modal.classList.contains('hidden')) return;
+
+      // Cancel the old cue, replace only unused tray slots, and choose a fresh
+      // playable target before showing the reference.
+      stopTargetSound();
+      rerollRemainingShapesAndTarget();
+
+      modal.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+      setTimeout(() => {
+        modal.classList.remove('opacity-0');
+        modal.firstElementChild.classList.remove('scale-95');
+      }, 10);
+      modal.querySelector('button[aria-label="Close vowel guide"]').focus();
+    }
+
+    function closeGuide() {
+      const modal = document.getElementById('guideModal');
+      if (modal.classList.contains('hidden')) return;
+      modal.classList.add('opacity-0');
+      modal.firstElementChild.classList.add('scale-95');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+        setTimeout(() => {
+          if (modal.classList.contains('hidden')) playTargetSound();
+        }, 120);
+      }, 200);
+    }
+
+    document.getElementById('guideModal').addEventListener('click', event => {
+      if (event.target === event.currentTarget) closeGuide();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !document.getElementById('guideModal').classList.contains('hidden')) {
+        closeGuide();
+      }
+    });
+
     // Active drag tracking state
     let activeDrag = null; // { trayIndex, shapeObj, bubbleBox, clientX, clientY }
 
@@ -385,10 +476,17 @@
 
     // Only choose the target sound from pieces that are actually playable.
     // Example: if A cannot fit but E can, E is guaranteed to be the target.
-    function pickNewTarget() {
-      const playableShapes = availableShapes.filter(
+    function pickNewTarget(playAudio = true, avoidSoundLabel = null) {
+      let playableShapes = availableShapes.filter(
         shapeObj => shapeObj !== null && shapeHasAnyValidMove(shapeObj)
       );
+
+      if (avoidSoundLabel) {
+        const otherSounds = playableShapes.filter(
+          shapeObj => shapeObj.vowel.soundLabel !== avoidSoundLabel
+        );
+        if (otherSounds.length > 0) playableShapes = otherSounds;
+      }
 
       if (playableShapes.length === 0) {
         currentTargetVowel = null;
@@ -405,9 +503,35 @@
       document.getElementById('targetPromptText').textContent =
         currentTargetVowel.soundLabel;
       document.getElementById('playTargetSoundBtn').disabled = false;
-      playTargetSound();
+      if (playAudio) playTargetSound();
 
       return true;
+    }
+
+    function rerollRemainingShapesAndTarget() {
+      const previousTargetSound = currentTargetVowel ? currentTargetVowel.soundLabel : null;
+      if (!availableShapes.some(shapeObj => shapeObj !== null)) return false;
+
+      const playableVowels = VOWELS_DATA.filter(vowel =>
+        shapeHasAnyValidMove({ matrix: vowel.matrix })
+      );
+      const vowelPool = playableVowels.length > 0 ? playableVowels : VOWELS_DATA;
+
+      availableShapes = availableShapes.map(shapeObj => {
+        if (shapeObj === null) return null;
+
+        const differentVowels = vowelPool.filter(
+          vowel => vowel.soundLabel !== shapeObj.vowel.soundLabel
+        );
+        const choices = differentVowels.length > 0 ? differentVowels : vowelPool;
+        const vowel = choices[Math.floor(Math.random() * choices.length)];
+        return { id: Math.random(), matrix: vowel.matrix, vowel };
+      });
+
+      renderTray();
+      const foundTarget = pickNewTarget(false, previousTargetSound);
+      if (!foundTarget) showGameOver();
+      return foundTarget;
     }
 
     // Called only after the board has fully settled, including line-clear animations.
