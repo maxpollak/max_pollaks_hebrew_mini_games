@@ -94,8 +94,11 @@
       </div>
     </div>
 
-    <!-- Right Controls: Restart Level -->
+    <!-- Right Controls -->
     <div class="flex items-center gap-2">
+      <button type="button" onclick="openGuide()" class="fun-pill-btn px-4 py-2 rounded-2xl bg-white text-zinc-950 font-black text-xs sm:text-sm cursor-pointer">
+        Guide
+      </button>
       <button onclick="restartGame()" class="fun-pill-btn px-4 py-2 rounded-2xl bg-[#FFC72C] text-zinc-950 font-black text-xs sm:text-sm cursor-pointer">
         Restart Game
       </button>
@@ -145,9 +148,54 @@
   </main>
 
   <footer class="w-full text-center py-2 text-xs text-zinc-500 font-bold">
-    <div>Kamatz (<span class="font-hebrew">בָ</span>) and Patach (<span class="font-hebrew">בַ</span>) are “ah”; Segol (<span class="font-hebrew">בֶ</span>) is “eh”; Tsere/Tzeire (<span class="font-hebrew">בֵ</span>) is “ei”.</div>
-    <div class="mt-1">Rotate each wheel to match the correct vowel point for the secret password!</div>
+    <div>Rotate each wheel to match the correct vowel point for the secret password!</div>
   </footer>
+
+  <!-- GUIDE: VOWEL SOUND REFERENCE; THE OVERLAY BLOCKS THE GAME -->
+  <div id="guideModal" class="fixed inset-0 bg-zinc-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-[60] hidden opacity-0 transition-opacity duration-200" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="bg-white border-4 border-zinc-950 rounded-[2rem] p-5 sm:p-7 max-w-2xl w-full max-h-[90vh] overflow-y-auto text-center shadow-[8px_8px_0px_#18181B] transform scale-95 transition-transform duration-200">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="text-left">
+          <h2 id="guideTitle" class="text-2xl font-black text-zinc-950">Vowel Guide</h2>
+          <p class="text-xs text-zinc-600 font-bold mt-1">Each sample uses Aleph (א) to show where the vowel mark goes.</p>
+        </div>
+        <button type="button" onclick="closeGuide()" class="fun-pill-btn w-10 h-10 shrink-0 rounded-xl bg-white text-zinc-950 font-black text-xl cursor-pointer" aria-label="Close vowel guide">×</button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-left text-black">
+        <div class="rounded-2xl border-2 border-zinc-950 bg-amber-50 p-3 flex items-center gap-3 text-black">
+          <span class="font-hebrew text-4xl font-black text-black">אָ</span>
+          <span><strong class="block font-mono text-xl font-black lowercase text-black">ah</strong><span class="block text-[10px] font-semibold lowercase text-zinc-500">kamatz</span></span>
+        </div>
+        <div class="rounded-2xl border-2 border-zinc-950 bg-amber-50 p-3 flex items-center gap-3 text-black">
+          <span class="font-hebrew text-4xl font-black text-black">אַ</span>
+          <span><strong class="block font-mono text-xl font-black lowercase text-black">ah</strong><span class="block text-[10px] font-semibold lowercase text-zinc-500">patach</span></span>
+        </div>
+        <div class="rounded-2xl border-2 border-zinc-950 bg-sky-50 p-3 flex items-center gap-3 text-black">
+          <span class="font-hebrew text-4xl font-black text-black">אֶ</span>
+          <span><strong class="block font-mono text-xl font-black lowercase text-black">eh</strong><span class="block text-[10px] font-semibold lowercase text-zinc-500">segol</span></span>
+        </div>
+        <div class="rounded-2xl border-2 border-zinc-950 bg-orange-50 p-3 flex items-center gap-3 text-black">
+          <span class="font-hebrew text-4xl font-black text-black">אֵ</span>
+          <span><strong class="block font-mono text-xl font-black lowercase text-black">ei</strong><span class="block text-[10px] font-semibold lowercase text-zinc-500">tsere / tzeire</span></span>
+        </div>
+        <div class="rounded-2xl border-2 border-zinc-950 bg-emerald-50 p-3 flex items-center gap-3 text-black">
+          <span class="font-hebrew text-4xl font-black text-black">אִ</span>
+          <span><strong class="block font-mono text-xl font-black lowercase text-black">ee</strong><span class="block text-[10px] font-semibold lowercase text-zinc-500">chirik</span></span>
+        </div>
+        <div class="rounded-2xl border-2 border-zinc-950 bg-rose-50 p-3 flex items-center gap-3 text-black">
+          <span class="font-hebrew text-4xl font-black text-black">אֹ</span>
+          <span><strong class="block font-mono text-xl font-black lowercase text-black">oh</strong><span class="block text-[10px] font-semibold lowercase text-zinc-500">cholam</span></span>
+        </div>
+        <div class="rounded-2xl border-2 border-zinc-950 bg-violet-50 p-3 flex items-center gap-3 col-span-2 sm:col-span-1 text-black">
+          <span class="font-hebrew text-4xl font-black text-black">אֻ</span>
+          <span><strong class="block font-mono text-xl font-black lowercase text-black">oo</strong><span class="block text-[10px] font-semibold lowercase text-zinc-500">kubutz</span></span>
+        </div>
+      </div>
+
+      <button type="button" onclick="closeGuide()" class="fun-pill-btn mt-5 w-full py-3 rounded-2xl bg-[#FFC72C] text-zinc-950 font-black text-sm cursor-pointer">Back to Game</button>
+    </div>
+  </div>
 
   <!-- ========================================== -->
   <!-- MODAL: VICTORY / TREASURE CHEST OPENED     -->
@@ -196,6 +244,7 @@
     let currentStage = 1; // 1 to 5 wheels
     let stageStreak = 0;  // Count of correct answers at current stage
     let activeLockSlots = []; // [{ consonant, vowelSigns, targetVowelIndex, playerWheelIndex }]
+    let puzzleGeneration = 0;
 
     // =================================================================
     // 2. SPEECH SYNTHESIS ENGINE (RELIABLE VOICE PLAYBACK)
@@ -289,7 +338,8 @@
       generateNewStagePuzzle();
     }
 
-    function generateNewStagePuzzle() {
+    function generateNewStagePuzzle(playAudio = true) {
+      const thisPuzzleGeneration = ++puzzleGeneration;
       activeLockSlots = [];
       const shuffledConsonants = [...CONSONANTS].sort(() => Math.random() - 0.5);
 
@@ -316,9 +366,13 @@
       renderLockWheels();
       updateLevelHud();
 
-      setTimeout(() => {
-        playTargetSequenceAudio();
-      }, 500);
+      if (playAudio) {
+        setTimeout(() => {
+          if (thisPuzzleGeneration === puzzleGeneration && document.getElementById('guideModal').classList.contains('hidden')) {
+            playTargetSequenceAudio();
+          }
+        }, 500);
+      }
     }
 
     function updateLevelHud() {
@@ -451,6 +505,45 @@
       stopConfetti();
       initGame();
     }
+
+    function openGuide() {
+      // Cancel the old password and roll a fresh puzzle without changing
+      // the current level or streak, so the guide cannot reveal this puzzle.
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      generateNewStagePuzzle(false);
+
+      const modal = document.getElementById('guideModal');
+      modal.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+      setTimeout(() => {
+        modal.classList.remove('opacity-0');
+        modal.firstElementChild.classList.remove('scale-95');
+      }, 10);
+      modal.querySelector('button[aria-label="Close vowel guide"]').focus();
+    }
+
+    function closeGuide() {
+      const modal = document.getElementById('guideModal');
+      if (modal.classList.contains('hidden')) return;
+      modal.classList.add('opacity-0');
+      modal.firstElementChild.classList.add('scale-95');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+        setTimeout(() => {
+          if (modal.classList.contains('hidden')) playTargetSequenceAudio();
+        }, 120);
+      }, 200);
+    }
+
+    document.getElementById('guideModal').addEventListener('click', event => {
+      if (event.target === event.currentTarget) closeGuide();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !document.getElementById('guideModal').classList.contains('hidden')) {
+        closeGuide();
+      }
+    });
 
     // =================================================================
     // 6. CONFETTI ENGINE (FOR VICTORY)
