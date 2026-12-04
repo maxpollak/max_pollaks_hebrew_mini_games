@@ -145,7 +145,8 @@
   </main>
 
   <footer class="w-full text-center py-2 text-xs text-zinc-500 font-bold">
-    Rotate each wheel to match the correct vowel point for the secret password!
+    <div>Kamatz (<span class="font-hebrew">בָ</span>) and Patach (<span class="font-hebrew">בַ</span>) are “ah”; Segol (<span class="font-hebrew">בֶ</span>) is “eh”; Tsere/Tzeire (<span class="font-hebrew">בֵ</span>) is “ei”.</div>
+    <div class="mt-1">Rotate each wheel to match the correct vowel point for the secret password!</div>
   </footer>
 
   <!-- ========================================== -->
@@ -175,12 +176,14 @@
     // =================================================================
     // 1. DATA DEFINITIONS: VOWEL FAMILIES & CONSONANTS
     // =================================================================
+    // Each wheel gets one randomly selected mark from each shared sound family.
     const VOWEL_FAMILIES = [
-      { sign: 'ָ' }, // Kamatz / Patach
-      { sign: 'ֵ' }, // Tzeire / Segol
-      { sign: 'ִ' }, // Chirik
-      { sign: 'ֹ' }, // Cholam
-      { sign: 'ֻ' }  // Kubutz
+      { sound: 'AH', signs: ['ָ', 'ַ'] }, // Kamatz or Patach
+      { sound: 'EH', signs: ['ֶ'] },      // Segol
+      { sound: 'EI', signs: ['ֵ'] },      // Tsere / Tzeire
+      { sound: 'EE', signs: ['ִ'] },      // Chirik
+      { sound: 'OH', signs: ['ֹ'] },      // Cholam
+      { sound: 'OO', signs: ['ֻ'] }       // Kubutz
     ];
 
     const CONSONANTS = [
@@ -192,19 +195,16 @@
     // Game Progression State
     let currentStage = 1; // 1 to 5 wheels
     let stageStreak = 0;  // Count of correct answers at current stage
-    let activeLockSlots = []; // [{ consonant, targetVowelIndex, playerWheelIndex }]
+    let activeLockSlots = []; // [{ consonant, vowelSigns, targetVowelIndex, playerWheelIndex }]
 
     // =================================================================
     // 2. SPEECH SYNTHESIS ENGINE (RELIABLE VOICE PLAYBACK)
     // =================================================================
-    function speakHebrewSyllable(textToSpeak) {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel(); // Cancel any pending speech queue immediately
-        const utterance = new SpeechSynthesisUtterance(textToSpeak);
-        utterance.lang = 'he-IL';
-        utterance.rate = 0.8; // clear distinct pace
-        window.speechSynthesis.speak(utterance);
-      }
+    function getIsraeliHebrewVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices();
+      return voices.find(voice => /^he[-_]IL$/i.test(voice.lang)) ||
+        voices.find(voice => /^he([_-]|$)/i.test(voice.lang)) || null;
     }
 
     function playTargetSequenceAudio() {
@@ -217,12 +217,22 @@
         window.speechSynthesis.cancel();
       }
 
-      activeLockSlots.forEach((slot, idx) => {
-        setTimeout(() => {
-          const fullText = slot.consonant.hebrew + VOWEL_FAMILIES[slot.targetVowelIndex].sign;
-          speakHebrewSyllable(fullText);
-        }, idx * 850);
-      });
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
+      const israeliVoice = getIsraeliHebrewVoice();
+
+      // Queue each Hebrew syllable in Hebrew order so no sound is cut off by the next one.
+      for (let sequenceIndex = 0; sequenceIndex < activeLockSlots.length; sequenceIndex++) {
+        const slotIndex = activeLockSlots.length - 1 - sequenceIndex;
+        const slot = activeLockSlots[slotIndex];
+        const vowelFamily = VOWEL_FAMILIES[slot.targetVowelIndex];
+        const fullText = slot.consonant.hebrew + slot.vowelSigns[slot.targetVowelIndex] +
+          (vowelFamily.sound === 'EI' ? 'י' : '');
+        const utterance = new SpeechSynthesisUtterance(fullText);
+        utterance.lang = 'he-IL';
+        if (israeliVoice) utterance.voice = israeliVoice;
+        utterance.rate = 0.8;
+        window.speechSynthesis.speak(utterance);
+      }
     }
 
     // Web Audio API for tumbler click feedback & success/fail chimes
@@ -285,15 +295,19 @@
 
       for (let i = 0; i < currentStage; i++) {
         const cons = shuffledConsonants[i % shuffledConsonants.length];
-        const targetVowelIdx = Math.floor(Math.random() * VOWEL_FAMILIES.length);
+        const vowelSigns = VOWEL_FAMILIES.map(family =>
+          family.signs[Math.floor(Math.random() * family.signs.length)]
+        );
+        const targetVowelIdx = Math.floor(Math.random() * vowelSigns.length);
         
-        let startVowelIdx = Math.floor(Math.random() * VOWEL_FAMILIES.length);
+        let startVowelIdx = Math.floor(Math.random() * vowelSigns.length);
         if (currentStage === 1 && startVowelIdx === targetVowelIdx) {
-          startVowelIdx = (targetVowelIdx + 2) % VOWEL_FAMILIES.length;
+          startVowelIdx = (targetVowelIdx + 2) % vowelSigns.length;
         }
 
         activeLockSlots.push({
           consonant: cons,
+          vowelSigns,
           targetVowelIndex: targetVowelIdx,
           playerWheelIndex: startVowelIdx
         });
@@ -325,11 +339,9 @@
 
       activeLockSlots.forEach((slot, wheelIndex) => {
         const vIdx = slot.playerWheelIndex;
-        const currentVowelObj = VOWEL_FAMILIES[vIdx];
-        
-        const fullGlyph = slot.consonant.hebrew + currentVowelObj.sign;
-        const prevGlyph = slot.consonant.hebrew + VOWEL_FAMILIES[(vIdx - 1 + VOWEL_FAMILIES.length) % VOWEL_FAMILIES.length].sign;
-        const nextGlyph = slot.consonant.hebrew + VOWEL_FAMILIES[(vIdx + 1) % VOWEL_FAMILIES.length].sign;
+        const fullGlyph = slot.consonant.hebrew + slot.vowelSigns[vIdx];
+        const prevGlyph = slot.consonant.hebrew + slot.vowelSigns[(vIdx - 1 + slot.vowelSigns.length) % slot.vowelSigns.length];
+        const nextGlyph = slot.consonant.hebrew + slot.vowelSigns[(vIdx + 1) % slot.vowelSigns.length];
 
         const wheelCard = document.createElement('div');
         wheelCard.className = 'flex flex-col items-center bg-white border-3 border-zinc-950 rounded-2xl p-3 shadow-[4px_4px_0px_#18181B] w-28 sm:w-32';
@@ -372,7 +384,7 @@
     function rotateWheel(wheelIndex, direction) {
       soundClick();
       const slot = activeLockSlots[wheelIndex];
-      slot.playerWheelIndex = (slot.playerWheelIndex + direction + VOWEL_FAMILIES.length) % VOWEL_FAMILIES.length;
+      slot.playerWheelIndex = (slot.playerWheelIndex + direction + slot.vowelSigns.length) % slot.vowelSigns.length;
       renderLockWheels();
     }
 
